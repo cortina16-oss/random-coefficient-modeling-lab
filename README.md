@@ -4,4 +4,4 @@ An interactive explanation of random coefficient (multilevel) models: why observ
 
 Live site: https://cortina16-oss.github.io/random-coefficient-modeling-lab/
 
-Please cite as: Cortina, J. M. (2026). Random Coefficient Modeling Lab (Version 1.0) [Web application]. https://josecortina.com/random-coefficient-modeling-lab
+Please cite as: Cortina, J. M. (2026). Random Coefficient Modeling Lab (Version 1.0) [Web application]. https://josecortina.com/random-coeff-modeling-lab
