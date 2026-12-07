@@ -359,6 +359,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <div class="cb-row">
       <div class="ctl" style="min-width:auto"><label for="mcReps">Replications</label>
         <select id="mcReps"><option>200</option><option selected>500</option><option>1000</option></select></div>
+      <div class="ctl" style="min-width:auto"><label style="cursor:pointer;white-space:normal"><input type="checkbox" id="mcPower"> Keep the true effects as set (shows power instead of false positives)</label></div>
       <div class="ctl" style="min-width:auto"><button class="btn primary" id="mcRun" type="button">▶ Run simulation at current settings</button></div>
       <div class="ctl" style="min-width:auto"><button class="btn" id="sweepRun" type="button">▶ Repeat the simulation at ICCs from 0 to .6</button></div>
     </div>
@@ -367,8 +368,8 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   </div>
   <div class="grid2" id="mcResults" style="display:none">
     <div class="card">
-      <div class="charttitle">False-positive rate (true effect = 0)</div>
-      <div class="legend"><span><span class="dot" style="background:var(--s2)"></span>OLS</span><span><span class="dot" style="background:var(--s1)"></span>RCM</span><span><span class="chip" style="background:var(--ink2);height:1px"></span>Nominal .05</span></div>
+      <div class="charttitle" id="mcBarTitle">False-positive rate (true effect = 0)</div>
+      <div class="legend"><span><span class="dot" style="background:var(--s2)"></span>OLS</span><span><span class="dot" style="background:var(--s1)"></span>RCM</span><span id="mcNomLeg"><span class="chip" style="background:var(--ink2);height:1px"></span>Nominal .05</span></div>
       <svg class="chart" id="mcBars" viewBox="0 0 460 260"></svg>
     </div>
     <div class="card">
@@ -568,6 +569,11 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <div class="charttitle">Same data, four analyses</div>
     <div class="tablewrap"><table class="res" id="crossTable"></table></div>
   </div>
+  <div class="card">
+    <div class="charttitle">Simple slopes of <span data-l="X"></span> from the RCM</div>
+    <div class="tablewrap"><table class="res" id="crossSimple"></table></div>
+    <p class="small muted" style="margin:8px 0 0">Each simple slope is <i>γ</i><sub>10</sub> + <i>γ</i><sub>11</sub><i>W</i>: the expected slope for <span data-l="X"></span> in <span data-l="clusters"></span> with that value of <span data-l="W"></span>. Its standard error combines the sampling variances of <i>γ</i><sub>10</sub> and <i>γ</i><sub>11</sub> and their covariance. In these data <span data-l="W"></span> has a population mean of 0 and SD of 1, so −1 and +1 are one SD below and above the mean; they are the thick lines in the plot. Reporting simple slopes like these, rather than <i>γ</i><sub>11</sub> alone, shows what the interaction means in practice.</p>
+  </div>
 
   <h3>What design variables and clustered standard errors do here</h3>
   <p>Design variables can estimate the cross-level interaction, because <span data-l="W"></span> × <span data-l="X"></span> varies within <span data-l="clusters"></span> even though <span data-l="W"></span> does not. (What they cannot estimate is the main effect of <span data-l="W"></span>.) But they leave <i>u</i><sub>1<i>j</i></sub><i>X<sub>ij</sub></i> in the error, so whenever slopes vary for reasons other than <span data-l="W"></span>, the interaction's standard error is too small, just as with OLS. Clustered standard errors (see the Clustered SEs tab) do correct the interaction's standard error when there are enough <span data-l="clusters"></span>, but they give no estimate of how much slope variability remains unexplained (<i>τ</i><sub>11</sub>), which is often the point of the analysis.</p>
@@ -639,6 +645,14 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     </div>
   </div>
 
+  <h3>When the cluster means themselves are unreliable</h3>
+  <p>The between-<span data-l="cluster"></span> estimate above uses each <span data-l="cluster"></span>'s <i>observed</i> mean of <span data-l="X"></span>. When only a few <span data-l="units"></span> are observed per <span data-l="cluster"></span>, that observed mean is a noisy estimate of the <span data-l="cluster"></span>'s true mean, because it includes the average of those <span data-l="units"></span>' within-<span data-l="cluster"></span> deviations. That noise carries part of the within-<span data-l="cluster"></span> effect into the between-<span data-l="cluster"></span> estimate. With equal cluster sizes <i>n</i>, the reliability of the observed cluster means is <i>λ</i> = ICC<sub>X</sub> / [ICC<sub>X</sub> + (1 − ICC<sub>X</sub>)/<i>n</i>], which is the ICC(2) of <span data-l="X"></span> (Bliese, 2000). The between-<span data-l="cluster"></span> estimate is then expected to be approximately <i>λβ</i><sub>B</sub> + (1 − <i>λ</i>)<i>β</i><sub>W</sub> rather than <i>β</i><sub>B</sub>, and the contextual effect approximately <i>λ</i>(<i>β</i><sub>B</sub> − <i>β</i><sub>W</sub>), shrunk toward zero by the same factor. The within-<span data-l="cluster"></span> estimate is unaffected. This assumes that the observed <span data-l="units"></span> are a sample from each <span data-l="cluster"></span>, as in this lab, rather than all of its members. The multilevel latent covariate model corrects the bias (Lüdtke et al., 2008).</p>
+  <div class="card">
+    <div class="charttitle">Expected between-<span data-l="cluster"></span> and contextual estimates by cluster size, at the current settings</div>
+    <div class="tablewrap"><table class="res" id="aggRel"></table></div>
+    <div class="callout small" id="aggRelText" style="margin-top:12px"></div>
+  </div>
+
   <h3>Three reasons aggregation is not a fix</h3>
   <ol>
     <li><b>It changes the unit of analysis, and therefore the hypothesis.</b> If the theory is about <span data-l="units"></span>, a result about <span data-l="clusters"></span> does not test it. Inferring individual-level relationships from aggregate relationships is the ecological fallacy. Try <b>Make them opposite</b>: the aggregated slope and the within slope then point in opposite directions, and the pooled OLS slope lands somewhere in between, describing neither.</li>
@@ -670,7 +684,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
       <li><b>Number of clusters (<i>J</i>).</b> <i>J</i>, not <i>N</i>, limits inference about anything at Level 2: tests of Level 2 predictors and cross-level interactions use <i>J</i> − <i>S</i> − 1 degrees of freedom, where <i>S</i> is the number of Level 2 predictors, and variance components are estimated from <i>J</i> clusters. Clustered standard errors also depend on <i>J</i> (see the Clustered SEs tab). There is no universal minimum, but with very few clusters (fewer than 15 or so) the choice of method matters a great deal (McNeish &amp; Stapleton, 2016); see Step 4.</li>
       <li><b>Cluster sizes.</b> Look at the smallest, median, and largest cluster. Unequal sizes pose no problem for REML estimation. Small clusters are fine for estimating random intercepts, because shrinkage pulls their estimates toward the overall mean (see the Ignoring nesting tab). A cluster with a single member, however, contributes no information about within-cluster relationships. Note also that the design effect shown on the Your data tab, 1 + (<i>n̄</i> − 1) × ICC, assumes equal cluster sizes. With unequal sizes, the cluster size that belongs in the formula for the variance of the overall mean is Σ<i>n<sub>j</sub></i><sup>2</sup>/<i>N</i>, which exceeds <i>n̄</i> unless all clusters are the same size, so the approximation understates the design effect.</li>
       <li><b>The outcome's ICC.</b> Fit the empty model (no predictors) and compute the ICC, the proportion of the outcome's variance attributable to cluster differences. The Your data tab reports it. Judge it together with cluster size: an ICC of .05 with 50 <span data-l="units"></span> per cluster gives a design effect of 1 + 49 × .05 = 3.45.</li>
-      <li><b>How each predictor is distributed within and between clusters.</b> For each Level 1 predictor, find the share of its variance that lies between clusters (its own ICC). On the Your data tab, choose the predictor as the outcome (with any other variable as a predictor) and read the ICC tile, which comes from the empty model. If a predictor's ICC is near 1, it barely varies within clusters, so its within-cluster effect and its random slope can hardly be estimated; it behaves like a Level 2 variable. If its ICC is near 0, its cluster means barely differ, so its between-cluster effect is estimated imprecisely. Also check whether some clusters show little or no variation in a predictor; those clusters carry little information about their own slopes. The predictor's ICC matters for a second reason: the amount by which OLS understates a coefficient's standard error depends on the clustering of both the predictor and the residuals (Moulton, 1990), which is why Level 2 predictors (predictor ICC of 1) suffer most.</li>
+      <li><b>How each predictor is distributed within and between clusters.</b> For each Level 1 predictor, find the share of its variance that lies between clusters (its own ICC). The Your data tab reports this for every Level 1 predictor you select. If a predictor's ICC is near 1, it barely varies within clusters, so its within-cluster effect and its random slope can hardly be estimated; it behaves like a Level 2 variable. If its ICC is near 0, its cluster means barely differ, so its between-cluster effect is estimated imprecisely. Also check whether some clusters show little or no variation in a predictor; those clusters carry little information about their own slopes. The predictor's ICC matters for a second reason: the amount by which OLS understates a coefficient's standard error depends on the clustering of both the predictor and the residuals (Moulton, 1990), which is why Level 2 predictors (predictor ICC of 1) suffer most.</li>
       <li><b>Plot the data.</b> Fit a separate line in each of a sample of clusters. Lines that are roughly parallel but at different heights suggest random intercepts only; fanning or crossing lines suggest random slopes.</li>
     </ul>
   </div>
@@ -710,11 +724,11 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <div class="card">
     <h3 style="margin-top:0">Step 5. Interpret the results</h3>
     <ul>
-      <li><b>Fixed effects (the <i>γ</i>s)</b> are read like OLS weights: the expected difference in the outcome per one-unit difference in the predictor, holding the other predictors constant. With group-mean centering, the coefficient for <span data-l="X"></span> compares <span data-l="units"></span> <span data-l="in"></span> the same <span data-l="cluster"></span>; the coefficient for the cluster mean compares <span data-l="clusters"></span>. The contextual effect is the difference between the two. To test it, refit with <span data-l="X"></span> grand-mean centered, in which case the cluster mean's coefficient and its standard error are the contextual effect and its standard error.</li>
+      <li><b>Fixed effects (the <i>γ</i>s)</b> are read like OLS weights: the expected difference in the outcome per one-unit difference in the predictor, holding the other predictors constant. With group-mean centering, the coefficient for <span data-l="X"></span> compares <span data-l="units"></span> <span data-l="in"></span> the same <span data-l="cluster"></span>; the coefficient for the cluster mean compares <span data-l="clusters"></span>. The contextual effect is the difference between the two. The Your data tab reports it, with its standard error and test, when the centering option is checked. (Equivalently, refit with <span data-l="X"></span> grand-mean centered; the cluster mean's coefficient is then the contextual effect.)</li>
       <li><b>The intercept, <i>γ</i><sub>00</sub>,</b> is the expected outcome when every predictor equals zero, so it is meaningful only if zero is a meaningful value of each predictor, which centering can arrange.</li>
       <li><b>A Level 2 predictor's coefficient</b> is a between-cluster effect: the expected difference in a cluster's intercept per one-unit difference in the cluster characteristic.</li>
-      <li><b>A cross-level interaction's coefficient, <i>γ</i><sub>11</sub>,</b> is the expected change in the within-cluster slope of <span data-l="X"></span> per one-unit difference in <span data-l="W"></span>. Report simple slopes of <span data-l="X"></span> at chosen values of <span data-l="W"></span> (for example, one standard deviation above and below its mean across clusters). The coefficient for <i>X̄<sub>j</sub></i> × <i>W<sub>j</sub></i>, if included, says how the between-cluster relationship depends on <span data-l="W"></span>.</li>
-      <li><b>Variance components.</b> <i>σ</i><sup>2</sup> is the residual variance within clusters. <i>τ</i><sub>00</sub> is the variance of the cluster intercepts that remains after the predictors; it differs from the empty-model <i>τ</i><sub>00</sub> used for the ICC in Step 2. <i>τ</i><sub>11</sub> is the variance of the slopes across clusters. Its square root is easier to interpret: if slopes are normally distributed, about 95% of clusters have slopes within <i>γ</i><sub>10</sub> ± 1.96√<i>τ</i><sub>11</sub> (Raudenbush &amp; Bryk, 2002). The proportional reduction in <i>τ</i><sub>11</sub> when <span data-l="W"></span> is added describes how much of the slope variance <span data-l="W"></span> accounts for, though such proportions can come out negative in samples and should be read loosely.</li>
+      <li><b>A cross-level interaction's coefficient, <i>γ</i><sub>11</sub>,</b> is the expected change in the within-cluster slope of <span data-l="X"></span> per one-unit difference in <span data-l="W"></span>. Report simple slopes of <span data-l="X"></span> at chosen values of <span data-l="W"></span> (for example, one standard deviation above and below its mean across clusters); the Your data tab reports these, with confidence intervals, when cross-level interactions are included. The coefficient for <i>X̄<sub>j</sub></i> × <i>W<sub>j</sub></i>, if included, says how the between-cluster relationship depends on <span data-l="W"></span>.</li>
+      <li><b>Variance components.</b> <i>σ</i><sup>2</sup> is the residual variance within clusters. <i>τ</i><sub>00</sub> is the variance of the cluster intercepts that remains after the predictors; it differs from the empty-model <i>τ</i><sub>00</sub> used for the ICC in Step 2. <i>τ</i><sub>11</sub> is the variance of the slopes across clusters. Its square root is easier to interpret: if slopes are normally distributed, about 95% of clusters have slopes within <i>γ</i><sub>10</sub> ± 1.96√<i>τ</i><sub>11</sub> (Raudenbush &amp; Bryk, 2002); the Your data tab reports this range. The proportional reduction in <i>τ</i><sub>11</sub> when <span data-l="W"></span> is added describes how much of the slope variance <span data-l="W"></span> accounts for (the Your data tab reports it), though such proportions can come out negative in samples and should be read loosely.</li>
       <li><b>The likelihood-ratio test of the random slope</b> compares the model with and without it. Because a variance cannot be negative, the null hypothesis lies on the boundary of the parameter space, and the reference distribution is a 50:50 mixture of χ² distributions rather than a single χ² (the Your data tab uses the mixture). A significant result indicates that slopes vary across clusters.</li>
       <li><b>Comparing the four columns on the Your data tab</b> is itself diagnostic. If OLS and the other approaches agree, the nesting made little difference for those coefficients. If the OLS standard error for a predictor is much smaller than the clustered and RCM standard errors, that is the nonindependence problem at work, and it is usually largest for Level 2 predictors. If, without centering, the design-variables estimate for a Level 1 predictor differs substantially from its RCM estimate, the within- and between-cluster effects differ, and the predictor should be group-mean centered with its cluster mean added (Step 3).</li>
       <li><b>Report</b> <i>N</i>, <i>J</i>, the range of cluster sizes, the empty-model ICC, the estimation method, the degrees-of-freedom method, the centering of each predictor, which random effects were included, and the variance components along with the fixed effects.</li>
@@ -752,6 +766,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <div style="margin-top:12px" class="small">
       <label style="display:block;margin-bottom:4px;cursor:pointer"><input type="checkbox" id="dMeans"> Group-mean center the Level 1 predictors and add their cluster means as Level 2 predictors (separates within- and between-cluster effects; see the Aggregating tab)</label>
       <label style="display:block;cursor:pointer"><input type="checkbox" id="dXL"> Add cross-level interactions between the random-slope predictor and each Level 2 predictor (with centering checked, the matching between-cluster interactions are added too)</label>
+      <label style="display:block;margin-top:8px">Clustered standard errors: <select id="dCRtype"><option value="cr2" selected>CR2 with Satterthwaite df (recommended)</option><option value="cr1">CR1 with J − 1 df (the Stata default)</option></select></label>
     </div>
     <div style="margin-top:12px"><button class="btn primary" id="dRun" type="button">▶ Run the analysis</button></div>
     <p class="small" id="dErr" style="margin:8px 0 0;color:var(--s2)"></p>
@@ -760,6 +775,11 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <div id="dRes" style="display:none">
     <div class="grid4" id="dTiles"></div>
     <div class="card">
+      <div class="charttitle">How each Level 1 predictor is distributed</div>
+      <div class="tablewrap"><table class="res" id="dXicc"></table></div>
+      <p class="small muted" style="margin:8px 0 0">Each ICC comes from an empty model with the predictor as the outcome: the share of the predictor's variance that lies between clusters. It is computed on the same rows as the analysis below.</p>
+    </div>
+    <div class="card">
       <div class="charttitle">Fixed effects: four analyses of your data</div>
       <div class="tablewrap"><table class="res" id="dTable"></table></div>
       <p class="small muted" id="dTableNote" style="margin:8px 0 0"></p>
@@ -767,6 +787,11 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <div class="grid2">
       <div class="card"><div class="charttitle">RCM variance components</div><div class="tablewrap"><table class="res" id="dVC"></table></div></div>
       <div class="card"><div class="charttitle">Reading these results</div><div class="small" id="dRead"></div></div>
+    </div>
+    <div class="card" id="dDerivedCard" style="display:none">
+      <div class="charttitle">Derived quantities from the RCM</div>
+      <div class="tablewrap"><table class="res" id="dDerived"></table></div>
+      <div class="small muted" id="dDerivedNote" style="margin:8px 0 0"></div>
     </div>
     <div class="card">
       <button class="btn" id="dCopy" type="button">Copy results (tab-separated, pastes into a spreadsheet)</button>
@@ -974,6 +999,7 @@ function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lnGamm
   return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;}
 function pT(t,df){if(!isFinite(t))return 0;return ibeta(df/(df+t*t),df/2,0.5);} // two-sided
 function erfc(x){const z=Math.abs(x),t=1/(1+0.5*z);const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return x>=0?r:2-r;}
+function qT(p2,df){let lo=0,hi=1000;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(pT(m,df)>p2)lo=m;else hi=m;}return (lo+hi)/2;} // two-sided critical value
 function pChi1(x){return x<=0?1:erfc(Math.sqrt(x/2));}
 function pChi2(x){return x<=0?1:Math.exp(-x/2);}
 
@@ -1446,16 +1472,17 @@ function setBusy(b){$('mcRun').disabled=b;$('sweepRun').disabled=b;$('mcProg').s
 function prog(f){$('mcProg').firstElementChild.style.width=(100*f).toFixed(1)+'%';}
 function settingsLabel(P){const l=L();return `${P.J} ${l.clusters} × ${P.n} ${l.units}, ICC of ${l.X} = ${fmtNZ(P.iccX)}, slope SD = ${fmtNZ(P.slopeSD)}`;}
 function runMC(){
-  const reps=+$('mcReps').value,P={...mainParams(),gWithin:0,gBetween:0,gW:0},token=++mcToken,l=L();
+  const reps=+$('mcReps').value,pow=$('mcPower').checked,P=pow?{...mainParams()}:{...mainParams(),gWithin:0,gBetween:0,gW:0},token=++mcToken,l=L();
   setBusy(true);prog(0);$('mcStatus').textContent=`Running ${reps} replications…`;
   mcRunReps(P,reps,S.seed*13+1,token,prog,acc=>{
     setBusy(false);
-    $('mcStatus').textContent=`Done: ${reps} replications at ICC = ${fmtNZ(P.icc)}; ${settingsLabel(P)}; true effects of ${l.X} and ${l.W} = 0.`;
+    $('mcStatus').textContent=`Done: ${reps} replications at ICC = ${fmtNZ(P.icc)}; ${settingsLabel(P)}; true effects of ${l.X} and ${l.W} = ${pow?`${fmt(P.gWithin)} and ${fmt(P.gW)}`:'0'}.`;
     $('mcResults').style.display='';
-    drawMCBars(acc,reps);drawMCTable(acc,P);
+    drawMCBars(acc,reps,pow);drawMCTable(acc,P,pow);
   });
 }
-function drawMCBars(acc,reps){
+function drawMCBars(acc,reps,pow){
+  $('mcBarTitle').textContent=pow?'Share of samples with a significant result (true effects as set)':'False-positive rate (true effect = 0)';$('mcNomLeg').style.display=pow?'none':'';
   const svg=$('mcBars'),W=460,H=260,m={l:46,r:56,t:22,b:40},l=L();
   const groups=[{lab:`${l.Xcap} (Level 1)`,o:acc.oX,r:acc.rX},{lab:`${l.Wcap} (Level 2)`,o:acc.oW,r:acc.rW}];
   const mx=Math.max(0.15,...groups.map(g=>Math.max(g.o.rate,g.r.rate)))*1.12;
@@ -1472,19 +1499,25 @@ function drawMCBars(acc,reps){
     });
     s+=`<text x="${cx}" y="${H-m.b+18}" text-anchor="middle" style="fill:var(--ink)">${esc(g.lab)}</text>`;
   });
-  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(.05)}" y2="${y(.05)}" stroke="var(--ink2)" stroke-dasharray="4 3" stroke-width="1.2"/><text x="${W-m.r+4}" y="${y(.05)-2}" text-anchor="start">nominal</text><text x="${W-m.r+4}" y="${y(.05)+11}" text-anchor="start">.05</text>`;
+  if(!pow)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(.05)}" y2="${y(.05)}" stroke="var(--ink2)" stroke-dasharray="4 3" stroke-width="1.2"/><text x="${W-m.r+4}" y="${y(.05)-2}" text-anchor="start">nominal</text><text x="${W-m.r+4}" y="${y(.05)+11}" text-anchor="start">.05</text>`;
   svg.innerHTML=s;
   hover(svg,(p,ev)=>{const b=bars.find(b=>p.x>=b.x0-3&&p.x<=b.x1+3);if(!b){hideTip();return;}
-    showTip(`<b>${b.nm}, ${esc(b.g.lab)}</b><br>Significant in <b>${pct(b.a.rate)}</b> of ${reps} samples<br>(${b.a.rej} false positives; a calibrated test gives about ${Math.round(reps*.05)})`,ev);});
+    showTip(pow?`<b>${b.nm}, ${esc(b.g.lab)}</b><br>Significant in <b>${pct(b.a.rate)}</b> of ${reps} samples`:`<b>${b.nm}, ${esc(b.g.lab)}</b><br>Significant in <b>${pct(b.a.rate)}</b> of ${reps} samples<br>(${b.a.rej} false positives; a calibrated test gives about ${Math.round(reps*.05)})`,ev);});
 }
-function drawMCTable(acc,P){
+function drawMCTable(acc,P,pow){
   const l=L();
   const row=(lab,a)=>`<tr><td>${lab}</td><td>${fmtNZ(a.mse,3)}</td><td>${fmtNZ(a.sd,3)}</td><td>${fmt(a.mse/a.sd)}</td><td>${pct(a.rate)}</td></tr>`;
-  $('mcTable').innerHTML=`<thead><tr><th>Effect / analysis</th><th>Mean reported SE</th><th>Actual SD</th><th>Reported ÷ actual</th><th>False positives</th></tr></thead><tbody>
+  $('mcTable').innerHTML=`<thead><tr><th>Effect / analysis</th><th>Mean reported SE</th><th>Actual SD</th><th>Reported ÷ actual</th><th>${pow?'Significant':'False positives'}</th></tr></thead><tbody>
   ${row(`${esc(l.Xcap)}: OLS`,acc.oX)}${row(`${esc(l.Xcap)}: RCM`,acc.rX)}${row(`${esc(l.Wcap)}: OLS`,acc.oW)}${row(`${esc(l.Wcap)}: RCM`,acc.rW)}</tbody>`;
   const r=acc.oW.mse/acc.oW.sd;
   let t;
-  if(P.icc<0.02&&acc.oW.rate<0.08)t=`With essentially no cluster effect, OLS standard errors are about right and both analyses hold the false-positive rate near 5%. Increase the cluster effect and run the simulation again.`;
+  if(pow){
+    const z=(g)=>Math.abs(g)<1e-9;
+    t=`With the true effects as set (${esc(l.X)} = ${fmt(P.gWithin)}, ${esc(l.W)} = ${fmt(P.gW)}), the RCM finds the effect of ${esc(l.W)} significant in <b>${pct(acc.rW.rate)}</b> of samples and the effect of ${esc(l.X)} in <b>${pct(acc.rX.rate)}</b>${z(P.gW)||z(P.gWithin)?' (where a true effect is 0, the rate is a false-positive rate, not power)':''}. These rates are its power at this design. `+
+      (acc.oW.rate>acc.rW.rate+0.02?`OLS reports a significant effect of ${esc(l.W)} more often (${pct(acc.oW.rate)}), but that is not extra power. Its standard errors are too small (reported ÷ actual = ${fmt(acc.oW.mse/acc.oW.sd)} in the table), the same flaw that inflates its false-positive rate when the true effect is 0 (untick the box and run again to see it), so its significant results cannot be taken at face value. `:'')+
+      `Power for a Level 2 effect depends mainly on the number of ${esc(l.clusters)} (see "More clusters or bigger clusters?" below).`;
+  }
+  else if(P.icc<0.02&&acc.oW.rate<0.08)t=`With essentially no cluster effect, OLS standard errors are about right and both analyses hold the false-positive rate near 5%. Increase the cluster effect and run the simulation again.`;
   else t=`OLS's reported standard error for the ${esc(l.W.replace(/^the /,''))} coefficient averages ${fmtNZ(acc.oW.mse,3)}, but the estimates actually vary from sample to sample with an SD of ${fmtNZ(acc.oW.sd,3)}. OLS claims ${r<0.5?'more than twice the':'more'} precision ${r<0.5?'that':'than'} it has, so it declares a nonexistent effect of ${esc(l.W)} significant in ${pct(acc.oW.rate)} of samples. The RCM's standard errors come much closer to the actual variability, and its false-positive rate is ${pct(acc.rW.rate)}${acc.rW.rate>0.06?`, a little above 5%. With a few dozen ${esc(l.clusters)}, model-based REML standard errors tend to run slightly small because they ignore the uncertainty in the estimated variance components; small-sample corrections such as Kenward–Roger degrees of freedom (see the How to tab) are designed to address this.`:', close to the nominal 5%.'}`;
   $('mcText').innerHTML=t;
 }
@@ -1614,6 +1647,11 @@ function renderCross(){
   }
   h+=`</tbody><caption style="caption-side:bottom;text-align:left;font-size:.8rem;color:var(--muted);padding-top:6px">Clustered SEs use the OLS estimates (CR1, df = ${J-1}). Design variables: df = ${intFmt(w.df)}. RCM: df = ${J-2} (HLM convention). Bold p values are below .05.</caption>`;
   $('crossTable').innerHTML=h;
+  { const tc=qT(.05,J-2),cv=r.cov;let sh=`<thead><tr><th>Value of ${esc(l.W)}</th><th>True slope</th><th>RCM slope (SE)</th><th>95% CI</th><th>p</th></tr></thead><tbody>`;
+    [[-1,'−1 (one SD below the mean)'],[0,'0 (the mean)'],[1,'+1 (one SD above the mean)']].forEach(([wv,lab])=>{
+      const est=r.beta[1]+r.beta[3]*wv,se=Math.sqrt(Math.max(0,cv[1][1]+wv*wv*cv[3][3]+2*wv*cv[1][3])),pv=pT(est/se,J-2);
+      sh+=`<tr><td>${lab}</td><td>${fmt(S.gX+S.gXW*wv)}</td><td>${fmt(est)} (${fmtNZ(se,3)})</td><td>${fmt(est-tc*se)} to ${fmt(est+tc*se)}</td><td class="${pv<.05?'hl':''}">${fmtP(pv)}</td></tr>`;});
+    $('crossSimple').innerHTML=sh+`</tbody><caption style="caption-side:bottom;text-align:left;font-size:.8rem;color:var(--muted);padding-top:6px">df = ${J-2} (HLM convention). Bold p values are below .05.</caption>`; }
   const tau11=r.T[1][1];
   $('crossText').innerHTML=`For ${esc(l.W)} × ${esc(l.X)}, OLS reports a standard error of <b>${fmtNZ(o.se[3],3)}</b>, design variables <b>${fmtNZ(w.se[2],3)}</b>, clustered standard errors <b>${fmtNZ(o.seCR[3],3)}</b>, and the RCM <b>${fmtNZ(r.se[3],3)}</b>. The RCM also estimates how much the slope still varies across ${esc(l.clusters)} after ${esc(l.W)} is taken into account: √<i>τ</i><sub>11</sub> = ${fmtNZ(Math.sqrt(Math.max(0,tau11)))} (true value ${fmtNZ(S.slopeSD)}). ${S.slopeSD<0.03?`With no unexplained slope variability, the four standard errors should be similar.`:`Because that unexplained variability is not zero, the OLS and design-variable standard errors for the interaction are too small.`}`;
   drawCross(d,r);
@@ -1803,6 +1841,7 @@ function runData(){
   const rcm=fitRCM(ST(built),q);
   const rcm1=q===2?fitRCM(ST(built.map(b=>({X:b.X,Z:b.X.map(()=>[1]),y:b.y}))),1):null;
   const o=olsCR(built.map(b=>({X:b.X,y:b.y})));
+  const o2=$('dCRtype').value==='cr2'?olsCR2(built.map(b=>({X:b.X,y:b.y}))):null,crLab=o2?'CR2':'CR1';
   const w=fitWithin(built.map(b=>({X:b.X.map(r=>r.slice(1)),y:b.y})));
   if(!o)throw new Error('The predictors are perfectly collinear; remove one and try again.');
   // df (HLM-style approximations)
@@ -1818,17 +1857,17 @@ function runData(){
     tile('Design effect (approx.)',fmt(deff),`1 + (n̄ − 1) × ICC with mean cluster size; effective N ≈ ${intFmt(N/deff)}`);
   // table
   const cell=(b,se,df)=>{if(!isFinite(b)||!isFinite(se))return '<td colspan="2" style="text-align:center;font-style:italic">not estimable</td>';const pv=pT(b/se,df);return `<td>${fmt(b,3)} (${fmtNZ(se,3)})</td><td class="${pv<.05?'hl':''}">${fmtP(pv)}</td>`;};
-  let h='<thead><tr><th>Effect</th><th>OLS b (SE)</th><th>p</th><th>Clustered SE</th><th>p</th><th>Design variables b (SE)</th><th>p</th><th>RCM γ (SE)</th><th>p</th><th>RCM df</th></tr></thead><tbody>';
-  const tsv=[['Effect','OLS b','OLS SE','OLS p','Clustered SE','Clustered p','Design variables b','Design variables SE','Design variables p','RCM gamma','RCM SE','RCM p','RCM df'].join('\t')];
+  let h=`<thead><tr><th>Effect</th><th>OLS b (SE)</th><th>p</th><th>Clustered SE (${crLab})</th><th>p</th><th>Design variables b (SE)</th><th>p</th><th>RCM γ (SE)</th><th>p</th><th>RCM df</th></tr></thead><tbody>`;
+  const tsv=[['Effect','OLS b','OLS SE','OLS p',`Clustered SE (${crLab})`,'Clustered df','Clustered p','Design variables b','Design variables SE','Design variables p','RCM gamma','RCM SE','RCM p','RCM df'].join('\t')];
   names.forEach((nm,k)=>{
-    const dfR=dfOf(kinds[k]);const pc=pT(o.beta[k]/o.seCR[k],o.dfCR);
+    const dfR=dfOf(kinds[k]);const seC=o2?o2.seCR2[k]:o.seCR[k],dfC=o2?o2.dfCR2[k]:o.dfCR;const pc=pT(o.beta[k]/seC,dfC);
     const wb=k===0?NaN:(w.est[k-1]?w.b[k-1]:NaN),wse=k===0?NaN:(w.est[k-1]?w.se[k-1]:NaN);
-    h+=`<tr><td>${esc(nm)}</td>${cell(o.beta[k],o.se[k],o.df)}<td>${fmtNZ(o.seCR[k],3)}</td><td class="${pc<.05?'hl':''}">${fmtP(pc)}</td>${cell(wb,wse,w.df)}${cell(rcm.beta[k],rcm.se[k],dfR)}<td>${intFmt(dfR)}</td></tr>`;
+    h+=`<tr><td>${esc(nm)}</td>${cell(o.beta[k],o.se[k],o.df)}<td>${fmtNZ(seC,3)}${o2?`<br><span class="muted small">df ${fmt(dfC,1)}</span>`:''}</td><td class="${pc<.05?'hl':''}">${fmtP(pc)}</td>${cell(wb,wse,w.df)}${cell(rcm.beta[k],rcm.se[k],dfR)}<td>${intFmt(dfR)}</td></tr>`;
     const P_=(b,se,df)=>isFinite(b)&&isFinite(se)?pT(b/se,df):NaN;
-    tsv.push([nm,o.beta[k],o.se[k],P_(o.beta[k],o.se[k],o.df),o.seCR[k],pc,wb,wse,P_(wb,wse,w.df),rcm.beta[k],rcm.se[k],P_(rcm.beta[k],rcm.se[k],dfR),dfR].map(v=>typeof v==='number'?(isFinite(v)?+v.toFixed(5):''):v).join('\t'));
+    tsv.push([nm,o.beta[k],o.se[k],P_(o.beta[k],o.se[k],o.df),seC,dfC,pc,wb,wse,P_(wb,wse,w.df),rcm.beta[k],rcm.se[k],P_(rcm.beta[k],rcm.se[k],dfR),dfR].map(v=>typeof v==='number'?(isFinite(v)?+v.toFixed(5):''):v).join('\t'));
   });
   $('dTable').innerHTML=h+'</tbody>';
-  $('dTableNote').innerHTML=`OLS: df = ${intFmt(o.df)}. Clustered SEs (CR1): df = ${J-1}. Design variables (within transformation): df = ${intFmt(w.df)}; effects that are constant within clusters are not estimable. RCM: REML; df are HLM-style approximations (number of clusters minus the number of Level 2 predictors in that coefficient's equation minus 1 for the intercept, Level 2 effects, the random slope, and cross-level interactions; a within-cluster df for other Level 1 effects). Software that uses Satterthwaite or Kenward–Roger df will give somewhat different <i>p</i> values. Bold <i>p</i> values are below .05.`;
+  $('dTableNote').innerHTML=`OLS: df = ${intFmt(o.df)}. Clustered SEs: ${o2?'CR2 with Bell–McCaffrey Satterthwaite df, shown under each standard error (they differ by coefficient)':`CR1 with df = ${J-1}`}. Design variables (within transformation): df = ${intFmt(w.df)}; effects that are constant within clusters are not estimable. RCM: REML; df are HLM-style approximations (number of clusters minus the number of Level 2 predictors in that coefficient's equation minus 1 for the intercept, Level 2 effects, the random slope, and cross-level interactions; a within-cluster df for other Level 1 effects). Software that uses Satterthwaite or Kenward–Roger df will give somewhat different <i>p</i> values. Bold <i>p</i> values are below .05.`;
   // variance components
   const T=rcm.T;let vc=`<thead><tr><th>Component</th><th>Estimate</th></tr></thead><tbody><tr><td>Intercept variance τ<sub>00</sub></td><td>${fmt(T[0][0],4)}</td></tr>`;
   tsv.push('','Variance component\tEstimate',`tau00\t${+T[0][0].toFixed(5)}`);
@@ -1850,9 +1889,40 @@ function runData(){
   if(q===2&&T[1][1]<1e-6*Math.max(1,T[0][0]))notes.push(`The estimated slope variance is essentially zero, so the data give no evidence that the slope for ${esc(DATA.cols[rs])} varies across clusters; a random-intercept model may be adequate.`);
   if(T[0][0]<1e-6*Math.max(1,rcm.sigma2))notes.push('The estimated intercept variance is essentially zero after the predictors are included.');
   if(sizes[0]===1)notes.push(`${sizes.filter(s=>s===1).length} cluster(s) have a single row. They contribute to the RCM and to OLS but carry no within-cluster information.`);
-  if(J<20)notes.push(`With only ${J} clusters, clustered standard errors are likely to be too small (see the Clustered SEs tab), and variance components are estimated imprecisely.`);
+  if(J<20)notes.push(o2?`With only ${J} clusters, variance components are estimated imprecisely and tests of Level 2 effects have little power. CR2 standard errors with Satterthwaite df hold their error rates well with few clusters; CR1 standard errors would tend to be too small (see the Clustered SEs tab).`:`With only ${J} clusters, CR1 clustered standard errors are likely to be too small (see the Clustered SEs tab); choose CR2 above. Variance components are also estimated imprecisely.`);
   notes.push('The design-variable column omits effects that are constant within clusters because they cannot be estimated once cluster membership is coded.');
   $('dRead').innerHTML='<ul style="padding-left:1.1em;margin:0">'+notes.map(n=>`<li style="margin-bottom:6px">${n}</li>`).join('')+'</ul>';
+  // predictor ICCs
+  { let xh='<thead><tr><th>Level 1 predictor</th><th>ICC</th><th style="text-align:left">What it implies</th></tr></thead><tbody>';
+    if(!l1.length)xh+='<tr><td colspan="3">No Level 1 predictors selected.</td></tr>';
+    tsv.push('','Level 1 predictor\tICC (share of variance between clusters)');
+    l1.forEach(i=>{const f=fitRCM(ST(ids.map(id=>{const g=groups.get(id);return {X:g.map(()=>[1]),Z:g.map(()=>[1]),y:g.map(r=>+r[i])};})),1);
+      const v=f.T[0][0]/(f.T[0][0]+f.sigma2);
+      const hint=v>=0.9?'Varies little within clusters, so its within-cluster effect and random slope are hard to estimate; it behaves almost like a Level 2 variable.':v<=0.05?'Its cluster means barely differ, so its between-cluster effect is estimated imprecisely.':`${pct(v)} of its variance lies between clusters and ${pct(1-v)} within them.${v<0.15?' Its between-cluster effect will be estimated with limited precision.':''}`;
+      xh+=`<tr><td>${esc(DATA.cols[i])}</td><td>${fmtNZ(v)}</td><td style="white-space:normal;text-align:left">${hint}</td></tr>`;tsv.push(`${DATA.cols[i]}\t${+v.toFixed(5)}`);});
+    $('dXicc').innerHTML=xh+'</tbody>'; }
+  // derived quantities
+  { const rows=[],cv=rcm.cov,b=rcm.beta,off=1+nL1+(useMeans?nL1:0),dfB=J-S0-1,dfS=J-S1-1;
+    const lin=(c,df)=>{let e=0,v=0;for(let i=0;i<p;i++){e+=c[i]*b[i];for(let j=0;j<p;j++)v+=c[i]*c[j]*cv[i][j];}const se=Math.sqrt(Math.max(0,v)),tc=qT(.05,df);return {e,se,lo:e-tc*se,hi:e+tc*se,p:pT(e/se,df),df};};
+    if(useMeans)l1.forEach((i,a)=>{const c=new Array(p).fill(0);c[1+a]=-1;c[1+nL1+a]=1;rows.push({lab:`Contextual effect of ${esc(DATA.cols[i])} (between − within)`,...lin(c,dfB)});});
+    const rsk=kinds.indexOf('rs');
+    const l2stats=l2.map(i=>{const v=ids.map(id=>+groups.get(id)[0][i]);const mu=v.reduce((s,x)=>s+x,0)/v.length;const sd=Math.sqrt(v.reduce((s,x)=>s+(x-mu)*(x-mu),0)/Math.max(1,v.length-1));return {mu,sd};});
+    const slopeC=(m,wv)=>{const c=new Array(p).fill(0);c[rsk]=1;l2.forEach((_,m2)=>{c[off+l2.length+m2]=m2===m?wv:l2stats[m2].mu;});return c;};
+    if(useXL)l2.forEach((i,m)=>{[[-1,'1 SD below its mean'],[0,'its mean'],[1,'1 SD above its mean']].forEach(([z,zl])=>{const wv=l2stats[m].mu+z*l2stats[m].sd;
+      rows.push({lab:`Slope of ${esc(DATA.cols[rs])} where ${esc(DATA.cols[i])} = ${fmt(wv)} (${zl})${l2.length>1?', other Level 2 predictors at their means':''}`,...lin(slopeC(m,wv),dfS)});});});
+    if(q===2&&rsk>0){const ctr=useXL?lin(slopeC(-1,0),dfS).e:b[rsk],sd=Math.sqrt(Math.max(0,rcm.T[1][1]));
+      rows.push({lab:`Range of ${esc(DATA.cols[rs])} slopes across clusters (middle 95%, if slopes are normally distributed${useXL?'; at the mean of each Level 2 predictor, using the slope variance left unexplained':''})`,txt:`${fmt(ctr-1.96*sd)} to ${fmt(ctr+1.96*sd)}${rcm.T[1][1]<1e-3*rcm.sigma2?' (the estimated slope variance is essentially 0, so the range collapses to a single value)':''}`});}
+    if(useXL){const keep=kinds.map(k=>k!=='xl');const base=fitRCM(ST(built.map(bb=>({X:bb.X.map(r=>r.filter((_,k)=>keep[k])),Z:bb.Z,y:bb.y}))),2);
+      const tB=base.T[1][1],tF=rcm.T[1][1];
+      rows.push({lab:`Share of the variance in ${esc(DATA.cols[rs])} slopes (τ<sub>11</sub>) accounted for by the cross-level interactions`,txt:tB>1e-3*rcm.sigma2?`${pct((tB-tF)/tB).replace(/^-/,'−')} (τ<sub>11</sub> = ${fmt(tB,4)} without them, ${fmt(tF,4)} with them)`:'— (the slope variance is essentially 0 even without them, so there is nothing to account for)'});}
+    if(rows.length){let dh='<thead><tr><th>Quantity</th><th>Estimate (SE)</th><th>95% CI</th><th>p</th><th>df</th></tr></thead><tbody>';
+      tsv.push('','Derived quantity\tEstimate\tSE\tCI lower\tCI upper\tp\tdf');
+      rows.forEach(r=>{if(r.txt!==undefined){dh+=`<tr><td style="white-space:normal;text-align:left">${r.lab}</td><td colspan="4" style="text-align:left">${r.txt}</td></tr>`;tsv.push(`${r.lab.replace(/<[^>]+>/g,'')}\t${r.txt.replace(/<[^>]+>/g,'')}`);}
+        else{dh+=`<tr><td style="white-space:normal;text-align:left">${r.lab}</td><td>${fmt(r.e,3)} (${fmtNZ(r.se,3)})</td><td>${fmt(r.lo,3)} to ${fmt(r.hi,3)}</td><td class="${r.p<.05?'hl':''}">${fmtP(r.p)}</td><td>${intFmt(r.df)}</td></tr>`;tsv.push([r.lab.replace(/<[^>]+>/g,''),r.e,r.se,r.lo,r.hi,r.p,r.df].map(v=>typeof v==='number'?+v.toFixed(5):v).join('\t'));}});
+      $('dDerived').innerHTML=dh+'</tbody>';
+      $('dDerivedNote').innerHTML=`Contextual effects and simple slopes are linear combinations of the RCM fixed effects; their standard errors use the estimated sampling covariance of those effects, and their df follow the same HLM-style approximation as the table above. ${useMeans?'':'Tick the group-mean centering option to add contextual effects. '}The range of slopes uses the estimated τ<sub>11</sub>. Proportions of variance accounted for can be negative or unstable in samples and should be read loosely.`;
+      $('dDerivedCard').style.display='';}
+    else $('dDerivedCard').style.display='none'; }
   DATA.tsv=tsv.join('\n');
   $('dRes').style.display='';$('dCopyMsg').textContent='';
   }catch(e){$('dErr').textContent=e.message||String(e);$('dRes').style.display='none';}
@@ -1976,12 +2046,25 @@ function multiLine(svg,xv,series,reps,xlab,xmax,xname){
 }
 
 /* ---------------- aggregation ---------------- */
+function renderAggRel(gB){
+  const l=L(),ic=S.aggIccX,bW=S.aggW,bB=S.aggB,n=S.n;
+  const lamOf=k=>ic<=0?0:ic/(ic+(1-ic)/k);
+  const ns=[...new Set([2,5,10,20,50,100,n])].sort((x,y)=>x-y);
+  let h=`<thead><tr><th>${esc(l.units[0].toUpperCase()+l.units.slice(1))} per ${esc(l.cluster)}</th><th>Reliability of the means (λ)</th><th>Expected between estimate</th><th>Expected contextual effect</th></tr></thead><tbody>`;
+  ns.forEach(k=>{const lam=lamOf(k);h+=`<tr${k===n?' style="font-weight:600;background:var(--raised)"':''}><td>${k}${k===n?' (current)':''}</td><td>${fmtNZ(lam)}</td><td>${fmt(lam*bB+(1-lam)*bW)}</td><td>${fmt(lam*(bB-bW))}</td></tr>`;});
+  h+=`</tbody><caption style="caption-side:bottom;text-align:left;font-size:.8rem;color:var(--muted);padding-top:6px">True between effect ${fmt(bB)}; true within effect ${fmt(bW)}; true contextual effect ${fmt(bB-bW)}; ICC of X = ${fmtNZ(ic)}. Expected values are approximate and assume equal cluster sizes.</caption>`;
+  $('aggRel').innerHTML=h;
+  const lam=lamOf(n),eB=lam*bB+(1-lam)*bW;
+  $('aggRelText').innerHTML=`At the current settings (${n} ${esc(l.units)} per ${esc(l.cluster)}, ICC of X = ${fmtNZ(ic)}), the observed ${esc(l.cluster)} means have a reliability of <b>${fmtNZ(lam)}</b>, so the between-${esc(l.cluster)} estimate is expected to be about <b>${fmt(eB)}</b> rather than ${fmt(bB)}, and the contextual effect about <b>${fmt(lam*(bB-bW))}</b> rather than ${fmt(bB-bW)}. In this sample, the RCM's between estimate is ${fmt(gB)}. `+
+    (Math.abs(bB-bW)<1e-9?`Because the within and between effects are currently equal, the noise in the means does no harm here; click <b>Make them opposite</b> to see it matter.`:lam>0.9?`At this cluster size the bias is small; reduce the number of ${esc(l.units)} per ${esc(l.cluster)} or the clustering of X to watch it grow.`:`The bias is substantial at this cluster size.`);
+}
 function renderAgg(){
   const d=getAgg(),l=L(),t=ex().T,J=S.J,N=S.J*S.n;
   const agg=fitOLS(ST(buildAggregate(d))),pooled=fitOLS(ST(buildPooled(d))),wb=fitRCM(ST(buildWithinBetween(d)),2);
   const pA=pT(agg.beta[1]/agg.se[1],agg.df),pP=pT(pooled.beta[1]/pooled.se[1],pooled.df);
   const gW=wb.beta[1],sW=wb.se[1],pW=pT(gW/sW,J-1),gB=wb.beta[2],sB=wb.se[2],pB=pT(gB/sB,J-2);
   const ctx=gB-gW,sCtx=Math.sqrt(Math.max(0,wb.cov[1][1]+wb.cov[2][2]-2*wb.cov[1][2])),pC=pT(ctx/sCtx,J-2);
+  renderAggRel(gB);
   const pe=p=>p<.001?'p < .001':'p = '+fmtP(p);
   const card=(col,name,q,est,extra)=>`<div class="qcard"><div class="qhead"><span class="chip" style="background:${col};width:18px;height:4px;flex:none"></span><span>${name}</span></div><div class="small muted">The question it answers</div><div class="q">${q}</div><div class="est">${est}</div>${extra||''}</div>`;
   $('qcards').innerHTML=
